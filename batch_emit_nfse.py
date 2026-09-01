@@ -141,7 +141,82 @@ def emit_nfse_batch(headless=False):
                 page.wait_for_load_state("networkidle")
         except:
             pass
-            
+
+        # -- NOVO: Fechar popup de AVISO (ex: "AVISO - INÍCIO 1º/09/2026") que aparece na página inicial
+        # O popup tem um botão "X" no canto superior direito que precisa ser clicado antes de prosseguir.
+        print("[INFO] Verificando popup de aviso na página inicial...")
+        time.sleep(2)  # Aguarda o popup renderizar (é carregado via SPA)
+        try:
+            # Seletores em ordem de preferência para o botão "X" do popup
+            popup_close_selectors = [
+                # Texto literal "X" ou "x" em botões
+                "button:has-text('X')",
+                "a:has-text('X')",
+                # Classe comum de botão fechar em portais Angular/Bootstrap
+                ".modal-header .close",
+                ".popup-close",
+                ".btn-close",
+                ".close-btn",
+                # Aria-label padrão de acessibilidade
+                "button[aria-label='Close']",
+                "button[aria-label='Fechar']",
+                # Seletores mais genéricos de ícone de fechar
+                "span.close",
+                "i.fa-times",
+                "i.fa-close",
+                # Qualquer elemento com role="button" que contenha "X"
+                "[role='button']:has-text('X')",
+            ]
+
+            popup_fechado = False
+            for sel in popup_close_selectors:
+                try:
+                    loc = page.locator(sel).first
+                    if loc.is_visible(timeout=1000):
+                        loc.click(timeout=3000)
+                        popup_fechado = True
+                        print(f"[INFO] Popup de aviso fechado via seletor: {sel}")
+                        time.sleep(1)
+                        break
+                except:
+                    continue
+
+            # Fallback via JavaScript: varre todos os elementos com texto "X" visíveis e clica no primeiro
+            if not popup_fechado:
+                try:
+                    clicou_js = page.evaluate('''() => {
+                        // Busca qualquer elemento clicável com texto exato "X" que seja visível
+                        const todos = Array.from(document.querySelectorAll('button, a, span, div, p, td'));
+                        for (const el of todos) {
+                            const txt = el.innerText ? el.innerText.trim() : "";
+                            if (txt === "X" || txt === "x") {
+                                const rect = el.getBoundingClientRect();
+                                // Confirma que está visível (tem dimensões e não está oculto)
+                                if (rect.width > 0 && rect.height > 0) {
+                                    el.click();
+                                    return true;
+                                }
+                            }
+                        }
+                        return false;
+                    }''')
+                    if clicou_js:
+                        popup_fechado = True
+                        print("[INFO] Popup de aviso fechado via fallback JavaScript (texto 'X').")
+                        time.sleep(1)
+                except Exception as e_js:
+                    print(f"[WARN] Fallback JS também falhou: {e_js}")
+
+            # Fallback final: tenta ESC para fechar o popup
+            if not popup_fechado:
+                page.keyboard.press("Escape")
+                time.sleep(0.5)
+                print("[INFO] Tentativa de fechar popup via ESC.")
+
+        except Exception as e_popup_inicial:
+            print(f"[INFO] Nenhum popup de aviso encontrado na página inicial (ou já estava fechado): {e_popup_inicial}")
+
+
         # Optimized route: Click directly on 'Emitir NFS-e' to go to login
         try:
             selector_emitir = "text='Emitir NFS-e'"
