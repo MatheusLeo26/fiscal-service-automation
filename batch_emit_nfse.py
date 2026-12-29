@@ -24,6 +24,13 @@ def emit_nfse_batch(headless=False):
     excel_path = os.path.join(current_dir, "clientes.xlsx")
     checkpoint_path = os.path.join(current_dir, "progresso.json")
     
+    # Nomes que diferem entre a planilha e o GissOnline ({"CNPJ": "NOME"}), em arquivo local fora do Git
+    nomes_tomadores = {}
+    nomes_path = os.path.join(current_dir, "nomes_tomadores.json")
+    if os.path.exists(nomes_path):
+        with open(nomes_path, "r", encoding="utf-8") as f:
+            nomes_tomadores = json.load(f)
+    
     if not os.path.exists(excel_path):
         print(f"[ERROR] Planilha não encontrada em: {excel_path}")
         return
@@ -390,10 +397,8 @@ def emit_nfse_batch(headless=False):
             
             nome_empresa = str(row[col_empresa]).strip()
             
-            # OVERRIDE: Tratamento específico para a Primeira Igreja Batista
-            # Na planilha está 'EM ITU' e no sistema está 'DE ITU'. Isso faz a Estratégia A falhar e cair no CNPJ.
-            if cnpj == "48994164000108":
-                nome_empresa = "PRIMEIRA IGREJA BATISTA"
+            # OVERRIDE: usa o nome cadastrado no GissOnline quando ele difere do nome da planilha
+            nome_empresa = nomes_tomadores.get(cnpj, nome_empresa)
                 
             descricao = str(row[col_descricao]).strip()
             

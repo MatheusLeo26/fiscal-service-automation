@@ -44,6 +44,8 @@ Para abrir a interface da automação com todas as opções:
 > **Dica:** O robô detecta automaticamente Opera, Opera GX, Chrome e Edge, sempre abrindo em janela isolada para não atrapalhar sua navegação.
 
 ### Estrutura do Excel (`clientes.xlsx`):
+A planilha não acompanha o repositório. Rode `python create_excel.py` para gerar um exemplo com dados fictícios e troque pelos seus clientes.
+
 Garante a importação das seguintes colunas obrigatórias:
 * `Nome da empresa`
 * `CNPJ`

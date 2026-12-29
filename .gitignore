@@ -7,3 +7,4 @@ __pycache__/
 *.png
 relatorio_final.txt
 progresso.json
+nomes_tomadores.json
